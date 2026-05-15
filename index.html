@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>SafeGuard AI - Asistente de Seguridad Personal</title>
+    
+    <!-- CSS -->
+    <link rel="stylesheet" href="styles.css">
+    
+    <!-- Librerías externas -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+    
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <!-- EmailJS -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+</head>
+<body>
+    <!-- Pantalla de Login -->
+    <div id="loginScreen" class="screen active">
+        <div class="login-container">
+            <div class="logo">
+                <i class="fas fa-shield-alt"></i>
+            </div>
+            <h1>SafeGuard AI</h1>
+            <p>Protección inteligente 24/7</p>
+            <button id="googleLoginBtn" class="google-btn">
+                <i class="fab fa-google"></i> Continuar con Google
+            </button>
+        </div>
+    </div>
+
+    <!-- Pantalla Principal -->
+    <div id="mainAppScreen" class="screen">
+        <div class="header">
+            <div class="user-info">
+                <img id="userAvatar" src="" alt="Avatar" class="avatar">
+                <span id="userName"></span>
+            </div>
+            <button id="logoutBtn" class="btn-secondary">Salir</button>
+        </div>
+
+        <!-- Botón SOS Principal -->
+        <div class="panic-button" id="panicButton">
+            <i class="fas fa-exclamation-triangle"></i>
+            <h3>SOS</h3>
+            <small>EMERGENCIA</small>
+        </div>
+
+        <!-- Selector de tipo de emergencia -->
+        <div class="emergency-grid">
+            <div class="emergency-type active" data-type="medical">🚑 Médica</div>
+            <div class="emergency-type" data-type="fire">🔥 Incendio</div>
+            <div class="emergency-type" data-type="security">🚨 Peligro</div>
+            <div class="emergency-type" data-type="accident">💥 Accidente</div>
+            <div class="emergency-type" data-type="natural">🌊 Desastre</div>
+        </div>
+
+        <!-- Contactos de emergencia -->
+        <h3><i class="fas fa-users"></i> Contactos de Emergencia</h3>
+        <div id="contactsList" class="contacts-list"></div>
+        <button id="addContactBtn" class="btn-primary btn-block">+ Agregar Contacto</button>
+
+        <!-- Configuración rápida -->
+        <div class="settings-row">
+            <div id="whatsappToggle" class="setting-tab active">
+                <i class="fab fa-whatsapp"></i> WhatsApp
+            </div>
+            <div id="gmailToggle" class="setting-tab active">
+                <i class="fas fa-envelope"></i> Email
+            </div>
+            <div id="motionToggle" class="setting-tab active">
+                <i class="fas fa-mobile-alt"></i> Detección
+            </div>
+        </div>
+    </div>
+
+    <!-- Pantalla Chatbot -->
+    <div id="chatbotScreen" class="screen">
+        <div class="screen-header">
+            <button class="back-button btn-secondary" data-screen="mainAppScreen">
+                <i class="fas fa-arrow-left"></i> Volver
+            </button>
+            <h2>Asistente IA</h2>
+        </div>
+        <div class="chat-container">
+            <div id="chatMessages" class="chat-messages">
+                <div class="bot-message">
+                    <i class="fas fa-robot"></i>
+                    <div class="message-bubble">Hola, soy SafeGuard AI. ¿En qué puedo ayudarte?</div>
+                </div>
+            </div>
+            <div id="typingIndicator" class="typing-indicator hidden">
+                <small>🤖 SafeGuard AI está escribiendo...</small>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" id="chatInput" placeholder="Escribe tu mensaje...">
+                <button id="sendChatBtn" class="btn-primary"><i class="fas fa-paper-plane"></i></button>
+                <button id="voiceChatBtn" class="btn-primary"><i class="fas fa-microphone"></i></button>
+                <button id="clearChatBtn" class="btn-secondary"><i class="fas fa-trash"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pantalla Mapa -->
+    <div id="mapScreen" class="screen">
+        <div class="screen-header">
+            <button class="back-button btn-secondary" data-screen="mainAppScreen">
+                <i class="fas fa-arrow-left"></i> Volver
+            </button>
+            <h2>Mapa de Seguridad</h2>
+        </div>
+        <div id="emergencyMap"></div>
+        <div class="map-buttons">
+            <button id="shareLocationBtn" class="btn-primary">📤 Compartir</button>
+            <button id="findRouteBtn" class="btn-primary">🗺️ Ruta a casa</button>
+            <button id="nearbyHospitalsBtn" class="btn-primary">🏥 Hospitales</button>
+            <button id="nearbyPoliceBtn" class="btn-primary">👮 Policía</button>
+        </div>
+    </div>
+
+    <!-- Pantalla Llamada Simulada -->
+    <div id="callSimulatorScreen" class="screen">
+        <div class="screen-header">
+            <button class="back-button btn-secondary" data-screen="mainAppScreen">
+                <i class="fas fa-arrow-left"></i> Volver
+            </button>
+            <h2>Llamada de Seguridad</h2>
+        </div>
+        <div class="call-container">
+            <div id="callAnimation" class="call-animation">
+                <i class="fas fa-phone-alt"></i>
+            </div>
+            <h3 id="callStatusText">Llamando...</h3>
+            <p id="callSubtext">Conectando con servicio de emergencia</p>
+            <div id="callTimer" class="call-timer hidden">00:00</div>
+            <div id="callMessage" class="call-messages"></div>
+            <div class="call-buttons">
+                <button id="emergencyCallBtn" class="btn-primary btn-emergency">
+                    <i class="fas fa-phone"></i> Llamada Real 911
+                </button>
+                <button id="fakeCallBtn" class="btn-primary">
+                    <i class="fas fa-mask"></i> Llamada Simulada
+                </button>
+                <button id="endCallBtn" class="btn-secondary hidden">
+                    <i class="fas fa-phone-slash"></i> Finalizar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Paneles Flotantes -->
+    <div id="alertPanel" class="alert-panel hidden">
+        <div class="alert-header">
+            <strong>🚨 ALERTA DE EMERGENCIA ENVIADA</strong>
+            <button id="closeAlertBtn">✕</button>
+        </div>
+        <div id="alertContent"></div>
+    </div>
+
+    <div id="autoSosOverlay" class="alert-panel hidden">
+        <strong>⚠️ DETECCIÓN DE MOVIMIENTO</strong>
+        <p id="sosReason"></p>
+        <div class="alert-buttons">
+            <button id="confirmSos" class="btn-primary">Enviar SOS</button>
+            <button id="cancelSos" class="btn-secondary">Cancelar (<span id="autoSosCountdown">5</span>s)</button>
+        </div>
+    </div>
+
+    <!-- Modo Discreto (Calculadora) -->
+    <div id="stealthOverlay" class="stealth-overlay hidden">
+        <div class="calculator">
+            <div class="calc-display" id="calcDisplay">0</div>
+            <div class="calc-buttons">
+                <div class="calc-btn" data-val="7">7</div>
+                <div class="calc-btn" data-val="8">8</div>
+                <div class="calc-btn" data-val="9">9</div>
+                <div class="calc-btn" data-val="/">/</div>
+                <div class="calc-btn" data-val="4">4</div>
+                <div class="calc-btn" data-val="5">5</div>
+                <div class="calc-btn" data-val="6">6</div>
+                <div class="calc-btn" data-val="*">*</div>
+                <div class="calc-btn" data-val="1">1</div>
+                <div class="calc-btn" data-val="2">2</div>
+                <div class="calc-btn" data-val="3">3</div>
+                <div class="calc-btn" data-val="-">-</div>
+                <div class="calc-btn" data-val="0">0</div>
+                <div class="calc-btn" data-val="C">C</div>
+                <div class="calc-btn" data-val="=">=</div>
+                <div class="calc-btn" data-val="+">+</div>
+            </div>
+            <div class="calc-actions">
+                <button id="stealthSosBtn" class="btn-primary btn-sos">🔴 SOS</button>
+                <button id="exitCalc" class="btn-secondary">Salir</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navegación Flotante -->
+    <div class="nav-buttons">
+        <button id="chatbotButton" class="nav-btn"><i class="fas fa-robot"></i></button>
+        <button id="mapButton" class="nav-btn"><i class="fas fa-map"></i></button>
+        <button id="callSimulatorBtn" class="nav-btn"><i class="fas fa-phone"></i></button>
+        <button id="stealthButton" class="nav-btn"><i class="fas fa-eye"></i></button>
+        <button id="voiceButton" class="nav-btn"><i class="fas fa-microphone"></i></button>
+    </div>
+
+    <!-- JavaScript Principal -->
+    <script src="app.js"></script>
+</body>
+</html>
